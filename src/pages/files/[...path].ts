@@ -13,6 +13,8 @@ const CACHE_CONTROL = 'public, max-age=31536000, immutable';
  *
  *   ?thumb=200x200  resized through the Images binding — cropped to fill when
  *                   both sides are set, scaled to fit when one side is 0.
+ *   &format=jpeg    the resized image as JPEG rather than WebP, for link
+ *                   previews that don't take WebP.
  *   ?download=1     sent as an attachment rather than shown inline.
  *
  * Responses go through the edge cache, so each thumbnail is transformed once
@@ -46,7 +48,9 @@ export const GET: APIRoute = async ({ params, request, url }) => {
   const thumb = url.searchParams.get('thumb')?.match(/^(\d{1,4})x(\d{1,4})$/);
   let response: Response | null = null;
   if (thumb && RESIZABLE.includes(contentType)) {
-    response = await resize(object.body, Number(thumb[1]), Number(thumb[2]));
+    // WebP unless asked otherwise: link previews (WhatsApp) want ?format=jpeg.
+    const format = url.searchParams.get('format') === 'jpeg' ? 'image/jpeg' : 'image/webp';
+    response = await resize(object.body, Number(thumb[1]), Number(thumb[2]), format);
     // A failed resize has consumed the stream, so the original is read again.
     if (!response) response = new Response((await bucket().get(key))!.body, { headers });
   }
@@ -60,6 +64,7 @@ async function resize(
   body: ReadableStream,
   width: number,
   height: number,
+  format: 'image/webp' | 'image/jpeg',
 ): Promise<Response | null> {
   try {
     const result = await (env as unknown as { IMAGES: ImagesBinding }).IMAGES.input(body)
@@ -68,9 +73,9 @@ async function resize(
         ...(height && { height }),
         fit: width && height ? 'cover' : 'scale-down',
       })
-      .output({ format: 'image/webp' });
+      .output({ format, ...(format === 'image/jpeg' && { quality: 82 }) });
     return new Response(result.response().body, {
-      headers: { 'content-type': 'image/webp', 'cache-control': CACHE_CONTROL },
+      headers: { 'content-type': format, 'cache-control': CACHE_CONTROL },
     });
   } catch (error) {
     // Out of free transformations, or the binding is unavailable in local

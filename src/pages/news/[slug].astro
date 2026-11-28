@@ -19,7 +19,7 @@ import {
   renderPostBody,
   readingMinutes,
 } from "../../lib/news";
-import { memberAvatar } from "../../lib/files";
+import { memberAvatar, shareImage } from "../../lib/files";
 import { dateRange, fixtureTiming } from "../../lib/news";
 import { shortDate } from "../../lib/format";
 
@@ -42,7 +42,19 @@ const author = post.expand?.author;
 const fixture = post.expand?.tournament;
 ---
 
-<Layout title={post.title} description={post.summary}>
+<Layout
+  title={post.title}
+  description={post.summary}
+  image={post.cover
+    ? {
+        src: shareImage("posts", post.id, post.cover)!,
+        alt: post.title,
+        width: 1200,
+        height: 630,
+      }
+    : undefined}
+  article={{ published: post.published_at, modified: post.updated }}
+>
   <article class="shell flex flex-col gap-8">
     {/* --------------------------------------------------------- headline */}
     <header class="flex max-w-3xl flex-col gap-4">

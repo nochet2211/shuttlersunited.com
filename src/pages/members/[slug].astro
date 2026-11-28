@@ -11,7 +11,7 @@ import {
   listGearFor,
   listEntriesFor,
 } from "../../lib/queries";
-import { memberAvatar } from "../../lib/files";
+import { memberAvatar, shareImage } from "../../lib/files";
 import Medals from "../../components/ui/Medals.astro";
 import {
   allMedals,
@@ -85,6 +85,14 @@ const isOwnProfile = viewer?.id === member.id;
 <Layout
   title={member.name}
   description={member.bio || `${member.name} plays for Shuttlers United.`}
+  image={member.avatar
+    ? {
+        src: shareImage("members", member.id, member.avatar, "600x600")!,
+        alt: member.name,
+        width: 600,
+        height: 600,
+      }
+    : undefined}
 >
   <div class="shell">
     <a

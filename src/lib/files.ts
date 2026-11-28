@@ -66,3 +66,17 @@ export const galleryImage = (
   photo: { id: string; image: string },
   thumb?: string,
 ): string | null => fileUrl('gallery', photo.id, photo.image, thumb);
+
+/**
+ * A file as a link-preview image: 1200×630 JPEG, the size and format WhatsApp,
+ * Facebook and X all render as a large card.
+ */
+export const shareImage = (
+  collection: string,
+  recordId: string,
+  filename: string | undefined | null,
+  size = '1200x630',
+): string | null => {
+  const url = fileUrl(collection, recordId, filename, size);
+  return url && `${url}&format=jpeg`;
+};

@@ -5,8 +5,8 @@
  */
 import Layout from "../../layouts/Layout.astro";
 import { listGallery } from "../../lib/queries";
-import { galleryImage } from "../../lib/files";
-import { fullSize } from "../../lib/gallery";
+import { galleryImage, shareImage } from "../../lib/files";
+import { fullSize, isPortrait } from "../../lib/gallery";
 
 const photos = await listGallery();
 const index = photos.findIndex((photo) => photo.id === Astro.params.id);
@@ -16,6 +16,13 @@ if (index === -1) {
 }
 
 const photo = photos[index];
+const portrait = isPortrait(photo);
+// Captions run long; a title stops at a whole word rather than mid-word.
+const title = !photo.caption
+  ? "Gallery"
+  : photo.caption.length <= 60
+    ? photo.caption
+    : `${photo.caption.slice(0, 58).replace(/[\s,.;:]+\S*$/, "")}…`;
 const previous = photos[(index - 1 + photos.length) % photos.length];
 const next = photos[(index + 1) % photos.length];
 
@@ -24,8 +31,21 @@ const linkClass =
 ---
 
 <Layout
-  title={photo.caption ? photo.caption.slice(0, 60) : "Gallery"}
+  title={title}
   description={photo.caption || "A photo from Shuttlers United, Dimapur."}
+  image={{
+    // A portrait shot cropped to a wide card loses heads and feet; it goes
+    // as a square instead, which previews show as a side thumbnail.
+    src: shareImage(
+      "gallery",
+      photo.id,
+      photo.image,
+      portrait ? "800x800" : "1200x630",
+    )!,
+    alt: photo.caption || "A photo from Shuttlers United, Dimapur",
+    width: portrait ? 800 : 1200,
+    height: portrait ? 800 : 630,
+  }}
 >
   <div class="shell max-w-[960px] py-8">
     <a href="/gallery" class={linkClass}>← Gallery</a>

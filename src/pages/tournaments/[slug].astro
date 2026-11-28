@@ -15,6 +15,7 @@ import {
   listMatchesForTournament,
 } from "../../lib/queries";
 import { capitalize } from "../../lib/format";
+import { shareImage } from "../../lib/files";
 import {
   EVENT_NAMES,
   EVENT_ORDER,
@@ -161,7 +162,18 @@ const subtitle = [dateRange, tournament.venue, tournament.city]
   .join(" · ");
 ---
 
-<Layout title={tournament.name} description={tournament.description}>
+<Layout
+  title={tournament.name}
+  description={tournament.description}
+  image={tournament.banner
+    ? {
+        src: shareImage("tournaments", tournament.id, tournament.banner)!,
+        alt: tournament.name,
+        width: 1200,
+        height: 630,
+      }
+    : undefined}
+>
   <div class="shell">
     <a
       href="/tournaments"

@@ -10,10 +10,13 @@ import Eyebrow from "../../components/ui/Eyebrow.astro";
 import Empty from "../../components/ui/Empty.astro";
 import PhotoViewer from "../../components/ui/PhotoViewer.astro";
 import { listGallery } from "../../lib/queries";
-import { galleryImage } from "../../lib/files";
+import { galleryImage, shareImage } from "../../lib/files";
 import { isPortrait, fullSize } from "../../lib/gallery";
 
 const photos = await listGallery();
+
+// The newest wide photo fronts the link preview; portraits crop badly to it.
+const cover = photos.find((photo) => !isPortrait(photo));
 
 // Each photo keeps its own address while it is open, so it can be shared.
 const viewerData = photos.map((photo) => ({
@@ -27,6 +30,14 @@ const viewerData = photos.map((photo) => ({
 <Layout
   title="Gallery"
   description="Photos from Shuttlers United, Dimapur — club nights, tournaments and everything around them."
+  image={cover
+    ? {
+        src: shareImage("gallery", cover.id, cover.image)!,
+        alt: cover.caption || "Shuttlers United club photos",
+        width: 1200,
+        height: 630,
+      }
+    : undefined}
 >
   <div class="shell">
     <header class="flex flex-col gap-2 border-b border-hairline-soft pb-8">

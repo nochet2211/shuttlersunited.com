@@ -8,17 +8,34 @@ interface Props {
   description?: string;
   /** Full-bleed pages (the hero) manage their own top spacing. */
   bleed?: boolean;
+  /**
+   * The link-preview image (WhatsApp, Facebook, X). A site path is made
+   * absolute here. Without one, the branded club card is used.
+   */
+  image?: { src: string; alt: string; width?: number; height?: number };
+  /** A story is an article; everything else is a page of the site. */
+  article?: { published: string; modified?: string };
 }
 
 const {
   title,
   description = "Shuttlers United — a badminton club in Dimapur, Nagaland. Member profiles, tournament results and membership.",
   bleed = false,
+  image = {
+    src: "/og.jpg",
+    alt: "Shuttlers United, badminton club, Dimapur",
+    width: 1200,
+    height: 630,
+  },
+  article,
 } = Astro.props;
 
 const fullTitle =
   title === "Shuttlers United" ? title : `${title} · Shuttlers United`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
+const imageUrl = new URL(image.src, Astro.site ?? Astro.url).href;
+/** "2026-11-28 16:16:46.193Z" → ISO 8601, which link previews expect. */
+const iso = (stamp: string) => new Date(stamp).toISOString();
 const { member, isAdmin } = Astro.locals;
 ---
 
@@ -35,11 +52,47 @@ const { member, isAdmin } = Astro.locals;
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
 
-    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Shuttlers United" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:type" content={article ? "article" : "website"} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:secure_url" content={imageUrl} />
+    <meta property="og:image:type" content="image/jpeg" />
+    {
+      image.width && (
+        <meta property="og:image:width" content={String(image.width)} />
+      )
+    }
+    {
+      image.height && (
+        <meta property="og:image:height" content={String(image.height)} />
+      )
+    }
+    <meta property="og:image:alt" content={image.alt} />
+    {
+      article && (
+        <>
+          <meta
+            property="article:published_time"
+            content={iso(article.published)}
+          />
+          {article.modified && (
+            <meta
+              property="article:modified_time"
+              content={iso(article.modified)}
+            />
+          )}
+        </>
+      )
+    }
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={image.alt} />
     <meta
       name="theme-color"
       content="#0a0e1a"
