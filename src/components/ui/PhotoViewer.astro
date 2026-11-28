@@ -1,0 +1,199 @@
+---
+/**
+ * A full-screen photo viewer over the page: close, arrows, arrow keys, swipe,
+ * and Back to close. Shared by the gallery and the story pages.
+ *
+ * Any `a[data-viewer-index="n"]` on the page opens photo n. The link's own
+ * href is the no-JS fallback. A photo with an `href` puts that address in the
+ * bar while it is on screen, so it can be shared; the page's own address
+ * comes back on close.
+ */
+interface Photo {
+  src: string;
+  caption?: string;
+  credit?: string;
+  href?: string;
+}
+
+interface Props {
+  photos: Photo[];
+}
+
+const { photos } = Astro.props;
+
+const iconProps = {
+  width: 22,
+  height: 22,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  "stroke-width": 1.8,
+  "stroke-linecap": "round",
+  "stroke-linejoin": "round",
+} as const;
+const stepClass =
+  "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 text-white/90 hover:bg-black/60 max-sm:hidden";
+---
+
+<dialog
+  class="photo-viewer m-0 h-dvh max-h-none w-screen max-w-none bg-black p-0 text-white backdrop:bg-black/80"
+  aria-label="Photo viewer"
+>
+  <div class="flex h-full flex-col">
+    <div class="flex items-center justify-between gap-4 px-4 py-3">
+      <span class="viewer-count text-[13px] tabular-nums text-white/70"></span>
+      <button
+        type="button"
+        class="viewer-close grid size-11 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"
+        aria-label="Close"
+      >
+        <svg {...iconProps}><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+
+    <div
+      class="viewer-stage relative flex min-h-0 flex-1 items-center justify-center"
+    >
+      <img class="viewer-image max-h-full max-w-full object-contain" alt="" />
+      <button
+        type="button"
+        class:list={["viewer-prev left-2", stepClass]}
+        aria-label="Previous photo"
+      >
+        <svg {...iconProps}><path d="M15 5l-7 7 7 7"></path></svg>
+      </button>
+      <button
+        type="button"
+        class:list={["viewer-next right-2", stepClass]}
+        aria-label="Next photo"
+      >
+        <svg {...iconProps}><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+    </div>
+
+    <div class="mx-auto w-full max-w-2xl px-5 pb-6 pt-4 text-center">
+      <p class="viewer-caption text-[15px] leading-[1.5] text-white"></p>
+      <p class="viewer-credit mt-1 text-[12px] leading-4 text-white/60"></p>
+    </div>
+  </div>
+
+  <script
+    type="application/json"
+    class="viewer-data"
+    set:html={JSON.stringify(photos)}
+  />
+</dialog>
+
+<script>
+  interface Photo {
+    src: string;
+    caption?: string;
+    credit?: string;
+    href?: string;
+  }
+
+  const viewer = document.querySelector<HTMLDialogElement>(".photo-viewer");
+  if (viewer) {
+    const photos: Photo[] = JSON.parse(
+      viewer.querySelector(".viewer-data")?.textContent ?? "[]",
+    );
+    const image = viewer.querySelector<HTMLImageElement>(".viewer-image")!;
+    const caption = viewer.querySelector<HTMLElement>(".viewer-caption")!;
+    const credit = viewer.querySelector<HTMLElement>(".viewer-credit")!;
+    const count = viewer.querySelector<HTMLElement>(".viewer-count")!;
+    const single = photos.length < 2;
+
+    for (const step of viewer.querySelectorAll<HTMLElement>(
+      ".viewer-prev, .viewer-next",
+    )) {
+      step.hidden = single;
+    }
+
+    let current = 0;
+    let returnTo = location.href;
+
+    function show(index: number) {
+      current = (index + photos.length) % photos.length;
+      const photo = photos[current];
+      image.src = photo.src;
+      image.alt = photo.caption || "Club photo";
+      caption.textContent = photo.caption ?? "";
+      credit.textContent = photo.credit ? `Photo: ${photo.credit}` : "";
+      count.textContent = single ? "" : `${current + 1} / ${photos.length}`;
+      if (photo.href) history.replaceState({ viewer: true }, "", photo.href);
+      // Warm the neighbours so stepping through doesn't wait on the network.
+      for (const step of [1, -1]) {
+        new Image().src =
+          photos[(current + step + photos.length) % photos.length].src;
+      }
+    }
+
+    function open(index: number) {
+      returnTo = location.href;
+      // One history entry for the whole viewing, so Back closes the viewer.
+      history.pushState({ viewer: true }, "", location.href);
+      show(index);
+      viewer!.showModal();
+    }
+
+    function close() {
+      if (!viewer!.open) return;
+      viewer!.close();
+      history.replaceState(null, "", returnTo);
+    }
+
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(
+      "a[data-viewer-index]",
+    )) {
+      link.addEventListener("click", (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        open(Number(link.dataset.viewerIndex));
+      });
+    }
+
+    viewer
+      .querySelector(".viewer-close")!
+      .addEventListener("click", () => history.back());
+    viewer
+      .querySelector(".viewer-prev")!
+      .addEventListener("click", () => show(current - 1));
+    viewer
+      .querySelector(".viewer-next")!
+      .addEventListener("click", () => show(current + 1));
+
+    // A click on the dark surround (not the photo or its controls) closes.
+    viewer.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      if (target === viewer || target.classList.contains("viewer-stage"))
+        history.back();
+    });
+
+    // Escape closes the dialog natively; keep the address in step.
+    viewer.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      history.back();
+    });
+    addEventListener("popstate", close);
+
+    addEventListener("keydown", (event) => {
+      if (!viewer.open || single) return;
+      if (event.key === "ArrowRight") show(current + 1);
+      if (event.key === "ArrowLeft") show(current - 1);
+    });
+
+    // Swipe between photos on a phone.
+    let touchX: number | null = null;
+    viewer.addEventListener(
+      "touchstart",
+      (event) => (touchX = event.touches[0].clientX),
+      { passive: true },
+    );
+    viewer.addEventListener("touchend", (event) => {
+      if (touchX === null || single) return;
+      const dx = event.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+    });
+  }
+</script>

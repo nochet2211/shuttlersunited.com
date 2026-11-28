@@ -19,7 +19,14 @@ const CACHE_CONTROL = 'public, max-age=31536000, immutable';
  * per data centre rather than once per view.
  */
 export const GET: APIRoute = async ({ params, request, url }) => {
-  const key = params.path;
+  // The route param arrives decodeURI'd, which leaves reserved characters such
+  // as "+" escaped ("95%2B_champions.jpeg"); the stored key has the character.
+  let key: string | undefined;
+  try {
+    key = params.path && decodeURIComponent(params.path);
+  } catch {
+    return new Response('Not found', { status: 404 });
+  }
   if (!key || key.split('/').length !== 3) return new Response('Not found', { status: 404 });
 
   const cache = (caches as unknown as { default: Cache }).default;

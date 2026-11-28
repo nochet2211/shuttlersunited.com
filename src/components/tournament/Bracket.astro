@@ -10,9 +10,12 @@
  * wide, and a stub into the match it leads to. Lines are only drawn where one
  * round halves into the next; a third-place column breaks that, so it is left
  * unjoined rather than joined wrongly.
+ *
+ * Once the final has a winner, a last column names the champions on their own,
+ * joined to the final by a straight line.
  */
 import BracketMatch from "./BracketMatch.astro";
-import type { BracketColumn } from "../../lib/tournament";
+import { winnerOf, type BracketColumn } from "../../lib/tournament";
 
 interface Props {
   columns: BracketColumn[];
@@ -25,6 +28,17 @@ const halves = (from?: BracketColumn, to?: BracketColumn) =>
   from!.round !== "3P" &&
   to!.round !== "3P" &&
   from!.matches.length === to!.matches.length * 2;
+
+const final =
+  columns.at(-1)?.round === "F" ? columns.at(-1)!.matches[0] : undefined;
+const winner = final ? winnerOf(final) : null;
+const champion =
+  final && winner
+    ? {
+        name: winner === "a" ? final.side_a_name : final.side_b_name,
+        club: winner === "a" ? final.side_a_club : final.side_b_club,
+      }
+    : null;
 ---
 
 <div class="overflow-x-auto pb-2">
@@ -35,7 +49,14 @@ const halves = (from?: BracketColumn, to?: BracketColumn) =>
         const feeds = halves(column, columns[index + 1]);
         const fed = halves(columns[index - 1], column);
         return (
-          <div class="flex w-[260px] max-w-[320px] shrink-0 grow flex-col">
+          <div
+            class:list={[
+              "flex max-w-[320px] shrink-0 grow flex-col",
+              // Narrower when the champions column is added, so a full
+              // five-column bracket still fits a desktop screen unscrolled.
+              champion ? "w-[220px]" : "w-[260px]",
+            ]}
+          >
             <h4 class="mb-3 eyebrow">{column.label}</h4>
             <div class="flex flex-1 flex-col">
               {column.matches.map((_, slot) => (
@@ -50,6 +71,9 @@ const halves = (from?: BracketColumn, to?: BracketColumn) =>
                         : "after:top-0 after:bottom-1/2 after:rounded-br-md after:border-b"),
                     fed &&
                       "before:absolute before:-left-4 before:top-1/2 before:w-4 before:border-t before:border-hairline",
+                    champion &&
+                      column.round === "F" &&
+                      "after:absolute after:-right-4 after:top-1/2 after:w-4 after:border-t after:border-hairline",
                   ]}
                 >
                   <BracketMatch match={column.matches[slot]} />
@@ -59,6 +83,26 @@ const halves = (from?: BracketColumn, to?: BracketColumn) =>
           </div>
         );
       })
+    }
+
+    {
+      champion && (
+        <div class="flex w-[180px] max-w-[240px] shrink-0 grow flex-col">
+          <h4 class="mb-3 eyebrow">Champions</h4>
+          <div class="flex flex-1 flex-col justify-center py-1.5">
+            <div class="relative rounded-lg border-2 border-gold bg-gold-tint px-3 py-2.5 before:absolute before:-left-[18px] before:top-1/2 before:w-4 before:border-t before:border-hairline">
+              <span class="block text-[15px] font-medium leading-5 text-ink [overflow-wrap:anywhere]">
+                {champion.name}
+              </span>
+              {champion.club && (
+                <span class="block text-[12px] leading-4 text-mute">
+                  {champion.club}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      )
     }
   </div>
 </div>
