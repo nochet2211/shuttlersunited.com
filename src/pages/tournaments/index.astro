@@ -6,6 +6,7 @@ import Eyebrow from "../../components/ui/Eyebrow.astro";
 import Empty from "../../components/ui/Empty.astro";
 import { listTournaments, tournamentSummaries } from "../../lib/queries";
 import { capitalize, money } from "../../lib/format";
+import { timestamp } from "../../lib/db";
 import { tournamentDates } from "../../lib/tournament";
 import type { Tournament } from "../../lib/types";
 
@@ -14,14 +15,30 @@ const [all, summaries] = await Promise.all([
   tournamentSummaries(),
 ]);
 
+// "Recent" is what's on now plus anything that finished in the last 30 days:
+// the results people are still talking about.
+const RECENT_DAYS = 30;
+const cutoff = timestamp(new Date(Date.now() - RECENT_DAYS * 86_400_000));
+const finished = (event: Tournament) => event.end_date || event.start_date;
+// Most recent first — a results list reads backwards from now.
+const newestFirst = (a: Tournament, b: Tournament) =>
+  b.start_date.localeCompare(a.start_date);
+
+const recent = all
+  .filter(
+    (event) =>
+      event.status === "ongoing" ||
+      (event.status === "completed" && finished(event) >= cutoff),
+  )
+  .sort(newestFirst);
+
 const upcoming = all
-  .filter((event) => event.status === "upcoming" || event.status === "ongoing")
+  .filter((event) => event.status === "upcoming")
   .sort((a, b) => a.start_date.localeCompare(b.start_date));
 
-// Most recent first — a results list reads backwards from now.
 const past = all
-  .filter((event) => event.status === "completed")
-  .sort((a, b) => b.start_date.localeCompare(a.start_date));
+  .filter((event) => event.status === "completed" && finished(event) < cutoff)
+  .sort(newestFirst);
 
 const dateRange = (event: Tournament) => tournamentDates(event);
 
@@ -31,13 +48,37 @@ const levelTone = (level: Tournament["level"]) =>
 
 const panels = [
   {
+    id: "recent",
+    label: "Recent",
+    events: recent,
+    emptyTitle: "Nothing recent",
+    emptyText: `No tournaments are on now or finished in the last ${RECENT_DAYS} days.`,
+  },
+  {
     id: "upcoming",
     label: "Upcoming",
     events: upcoming,
     emptyTitle: "Nothing scheduled",
+    emptyText:
+      "No tournaments are on the calendar right now. Club admins add them here.",
   },
-  { id: "past", label: "Past", events: past, emptyTitle: "No results yet" },
+  {
+    id: "past",
+    label: "Past",
+    events: past,
+    emptyTitle: "No results yet",
+    emptyText: "Completed tournaments and their results will appear here.",
+  },
 ];
+
+// Open on the first tab with something in it, so a quiet month doesn't greet
+// visitors with an empty Recent.
+const initial = Math.max(
+  0,
+  panels.findIndex((panel) => panel.events.length > 0),
+);
+// Finished events show our best finish; upcoming ones, how many have entered.
+const showsResults = (id: string) => id !== "upcoming";
 ---
 
 <Layout
@@ -66,10 +107,10 @@ const panels = [
             role="tab"
             id={`tab-${panel.id}`}
             aria-controls={`panel-${panel.id}`}
-            aria-selected={index === 0 ? "true" : "false"}
+            aria-selected={index === initial ? "true" : "false"}
             class:list={[
               "tab rounded-full px-3 py-1.5 text-[14px] pointer-coarse:py-2.5 leading-5 transition-colors",
-              index === 0
+              index === initial
                 ? "bg-lift font-medium text-ink"
                 : "text-mute hover:bg-soft hover:text-ink",
             ]}
@@ -86,15 +127,11 @@ const panels = [
           id={`panel-${panel.id}`}
           role="tabpanel"
           aria-labelledby={`tab-${panel.id}`}
-          hidden={index !== 0}
+          hidden={index !== initial}
           class="py-8"
         >
           {panel.events.length === 0 ? (
-            <Empty title={panel.emptyTitle}>
-              {panel.id === "upcoming"
-                ? "No tournaments are on the calendar right now. Club admins add them here."
-                : "Completed tournaments and their results will appear here."}
-            </Empty>
+            <Empty title={panel.emptyTitle}>{panel.emptyText}</Empty>
           ) : (
             <>
               {/* Phones: one stacked entry per event. Six columns cannot fit, and
@@ -133,7 +170,7 @@ const panels = [
                         )}
                         {(event.prize_pool ||
                           summary?.entries ||
-                          (panel.id === "past" && summary?.best)) && (
+                          (showsResults(panel.id) && summary?.best)) && (
                           <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-[12px] leading-4 text-mute">
                             {event.prize_pool ? (
                               <span>
@@ -143,7 +180,7 @@ const panels = [
                                 </span>
                               </span>
                             ) : null}
-                            {panel.id === "past" ? (
+                            {showsResults(panel.id) ? (
                               summary?.best && (
                                 <ResultBadge result={summary.best} />
                               )
@@ -183,7 +220,7 @@ const panels = [
                         Prize pool
                       </th>
                       <th class="px-4 py-3 text-right tracking-[0.06em] text-[12px] font-medium uppercase leading-4 text-mute">
-                        {panel.id === "past" ? "Best finish" : "Entries"}
+                        {showsResults(panel.id) ? "Best finish" : "Entries"}
                       </th>
                     </tr>
                   </thead>
@@ -232,7 +269,7 @@ const panels = [
                             {event.prize_pool ? money(event.prize_pool) : "—"}
                           </td>
                           <td class="px-4 py-3 text-right">
-                            {panel.id === "past" ? (
+                            {showsResults(panel.id) ? (
                               summary?.best ? (
                                 <ResultBadge result={summary.best} />
                               ) : (
