@@ -37,11 +37,33 @@ const imageUrl = new URL(image.src, Astro.site ?? Astro.url).href;
 /** "2026-11-28 16:16:46.193Z" → ISO 8601, which link previews expect. */
 const iso = (stamp: string) => new Date(stamp).toISOString();
 const { member, isAdmin } = Astro.locals;
+
+// Google Tag Manager, on the live site only. Admin and dashboard pages are
+// left out: they are the club's own work, and what members do while signed
+// in isn't for analytics.
+const GTM_ID = "GTM-P3F4FK8X";
+const GTM_BOOT =
+  "window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());";
+const tracked =
+  import.meta.env.PROD &&
+  !/^\/(admin|dashboard)(\/|$)/.test(Astro.url.pathname);
 ---
 
 <!doctype html>
 <html lang="en" class="dark">
   <head>
+    {
+      tracked && (
+        <>
+          <script
+            is:inline
+            async
+            src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`}
+          />
+          <script is:inline set:html={GTM_BOOT} />
+        </>
+      )
+    }
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href="/favicon.png" />
