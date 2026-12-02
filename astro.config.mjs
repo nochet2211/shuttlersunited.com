@@ -13,6 +13,7 @@ export default defineConfig({
 
   // The roster moved from /players to /members; keep old links working.
   redirects: {
+    '/news': '/',
     '/players': '/members',
     '/players/[slug]': '/members/[slug]',
   },

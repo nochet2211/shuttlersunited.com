@@ -15,14 +15,17 @@ const { member, isAdmin } = Astro.props;
 const path = Astro.url.pathname;
 
 const links = [
-  { href: "/news", label: "News" },
+  { href: "/", label: "News" },
   { href: "/members", label: "Members" },
   { href: "/tournaments", label: "Tournaments" },
   { href: "/gallery", label: "Gallery" },
 ];
 
+// The newsroom is the home page, but its stories live under /news/.
 const isCurrent = (href: string) =>
-  href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
+  href === "/"
+    ? path === "/" || path.startsWith("/news/")
+    : path === href || path.startsWith(`${href}/`);
 
 const avatarUrl = member ? memberAvatar(member, "100x100") : null;
 ---

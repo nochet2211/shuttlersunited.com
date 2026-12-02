@@ -15,7 +15,6 @@ export const prerender = false;
  */
 const STATIC_PAGES = [
   '/',
-  '/news',
   '/tournaments',
   '/members',
   '/gallery',

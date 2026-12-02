@@ -59,7 +59,7 @@ const fixture = post.expand?.tournament;
     {/* --------------------------------------------------------- headline */}
     <header class="flex max-w-3xl flex-col gap-4">
       <div class="flex flex-wrap items-center gap-2">
-        <a href={`/news?category=${post.category}`}>
+        <a href={`/?category=${post.category}`}>
           <Badge>{categoryLabel(post.category)}</Badge>
         </a>
         <time
@@ -288,7 +288,7 @@ const fixture = post.expand?.tournament;
           )
         }
 
-        <Button href="/news" variant="ghost" size="sm" class="self-start">
+        <Button href="/" variant="ghost" size="sm" class="self-start">
           ← All news
         </Button>
       </aside>
