@@ -48,19 +48,19 @@ const levelTone = (level: Tournament["level"]) =>
 
 const panels = [
   {
-    id: "recent",
-    label: "Recent",
-    events: recent,
-    emptyTitle: "Nothing recent",
-    emptyText: `No tournaments are on now or finished in the last ${RECENT_DAYS} days.`,
-  },
-  {
     id: "upcoming",
     label: "Upcoming",
     events: upcoming,
     emptyTitle: "Nothing scheduled",
     emptyText:
       "No tournaments are on the calendar right now. Club admins add them here.",
+  },
+  {
+    id: "recent",
+    label: "Recent",
+    events: recent,
+    emptyTitle: "Nothing recent",
+    emptyText: `No tournaments are on now or finished in the last ${RECENT_DAYS} days.`,
   },
   {
     id: "past",
@@ -72,7 +72,7 @@ const panels = [
 ];
 
 // Open on the first tab with something in it, so a quiet month doesn't greet
-// visitors with an empty Recent.
+// visitors with an empty Upcoming.
 const initial = Math.max(
   0,
   panels.findIndex((panel) => panel.events.length > 0),
