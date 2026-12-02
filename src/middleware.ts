@@ -25,5 +25,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return new Response('Not found', { status: 404 });
   }
 
-  return next();
+  const response = await next();
+
+  // Pages go out as plain "text/html". Link-preview readers (WhatsApp's among
+  // them) don't all sniff the <meta charset>, so name it in the header too.
+  if (response.headers.get('content-type') === 'text/html') {
+    response.headers.set('content-type', 'text/html; charset=utf-8');
+  }
+  return response;
 });
