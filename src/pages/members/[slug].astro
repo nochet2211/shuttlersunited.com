@@ -20,7 +20,12 @@ import {
   medalsFrom,
 } from "../../lib/members";
 import { age, shortDate } from "../../lib/format";
-import { tournamentDay } from "../../lib/tournament";
+import {
+  EVENT_NAMES,
+  RESULT_LABELS,
+  tournamentDay,
+} from "../../lib/tournament";
+import { breadcrumbs, memberProfile } from "../../lib/seo";
 import type { TournamentResult } from "../../lib/types";
 
 const { slug } = Astro.params;
@@ -80,19 +85,43 @@ const vitals = [
 ].filter(Boolean) as { label: string; value: string }[];
 
 const isOwnProfile = viewer?.id === member.id;
+const avatarShare = shareImage("members", member.id, member.avatar, "600x600");
+
+// A bio says it best. Without one, the search snippet names the club and the
+// player's best finish, so it reads as more than a roster line.
+const best = [...accolades].sort(
+  (a, b) => podium.indexOf(a.result) - podium.indexOf(b.result),
+)[0];
+const description =
+  member.bio ||
+  [
+    `${member.name} plays badminton for Shuttlers United in Dimapur, Nagaland.`,
+    best?.expand?.tournament &&
+      `${accolades.length} tournament ${accolades.length === 1 ? "medal" : "medals"}, including ${RESULT_LABELS[best.result].toLowerCase()} in the ${EVENT_NAMES[best.event] ?? best.event} at the ${best.expand.tournament.name}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 ---
 
 <Layout
   title={member.name}
-  description={member.bio || `${member.name} plays for Shuttlers United.`}
-  image={member.avatar
+  description={description}
+  image={avatarShare
     ? {
-        src: shareImage("members", member.id, member.avatar, "600x600")!,
+        src: avatarShare,
         alt: member.name,
         width: 600,
         height: 600,
       }
     : undefined}
+  schema={[
+    memberProfile(member, avatarShare),
+    breadcrumbs([
+      { name: "Members", path: "/members" },
+      { name: member.name, path: `/members/${member.slug}` },
+    ]),
+  ]}
+  noindex={!member.is_public}
 >
   <div class="shell">
     <a

@@ -48,10 +48,19 @@ const rest = lead ? posts.slice(1) : posts;
 ---
 
 <Layout
-  title="News"
-  description="Club news from Shuttlers United, Dimapur — fixtures, results, court notices and circulars from the badminton associations."
+  title="Shuttlers United — Badminton Club in Dimapur, Nagaland"
+  description="Shuttlers United is a badminton club in Dimapur, Nagaland. Club news, tournament draws and results, member profiles and photos from Nagaland badminton."
   bleed
 >
+  {
+    /* The page leads with a fixture strip and a feed, neither of which is a
+      title; search engines and screen readers still need to know what the
+      page is. */
+  }
+  <h1 class="sr-only">
+    Shuttlers United, a badminton club in Dimapur, Nagaland: news, fixtures and
+    results
+  </h1>
   <FixtureStrip ongoing={board.ongoing} upcoming={board.upcoming} live={live} />
 
   {/* ------------------------------------------------------- feed + rail */}

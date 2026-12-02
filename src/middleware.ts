@@ -9,6 +9,17 @@ const startsWithAny = (path: string, prefixes: string[]) =>
   prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 
 export const onRequest = defineMiddleware(async (context, next) => {
+  // One address per page for search engines: www and a trailing slash both
+  // serve the same page, so they redirect permanently to the bare form.
+  const { hostname, pathname: requested } = context.url;
+  const isRead = context.request.method === 'GET' || context.request.method === 'HEAD';
+  if (isRead && (hostname.startsWith('www.') || (requested.length > 1 && requested.endsWith('/')))) {
+    const target = new URL(context.url);
+    target.hostname = hostname.replace(/^www\./, '');
+    target.pathname = requested.length > 1 ? requested.replace(/\/+$/, '') : requested;
+    return context.redirect(target.href, 301);
+  }
+
   const member = await resolveMember(context.cookies);
   context.locals.member = member;
   context.locals.isAdmin = isAdmin(member);

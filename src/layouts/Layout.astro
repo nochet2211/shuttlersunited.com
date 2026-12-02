@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import Nav from "../components/site/Nav.astro";
 import Footer from "../components/site/Footer.astro";
+import { club, jsonLd, website, type Schema } from "../lib/seo";
 
 interface Props {
   title: string;
@@ -15,6 +16,10 @@ interface Props {
   image?: { src: string; alt: string; width?: number; height?: number };
   /** A story is an article; everything else is a page of the site. */
   article?: { published: string; modified?: string };
+  /** What the page is about, as schema.org JSON-LD; see src/lib/seo.ts. */
+  schema?: Schema[];
+  /** Keep the page out of search results. */
+  noindex?: boolean;
 }
 
 const {
@@ -28,10 +33,14 @@ const {
     height: 630,
   },
   article,
+  schema = [],
+  noindex = false,
 } = Astro.props;
 
-const fullTitle =
-  title === "Shuttlers United" ? title : `${title} · Shuttlers United`;
+// A title that already names the club doesn't repeat it.
+const fullTitle = title.includes("Shuttlers United")
+  ? title
+  : `${title} · Shuttlers United`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
 const imageUrl = new URL(image.src, Astro.site ?? Astro.url).href;
 /** "2026-11-28 16:16:46.193Z" → ISO 8601, which link previews expect. */
@@ -47,10 +56,18 @@ const GTM_BOOT =
 const tracked =
   import.meta.env.PROD &&
   !/^\/(admin|dashboard)(\/|$)/.test(Astro.url.pathname);
+
+// Sign-in, sign-up and members-only pages have nothing a searcher wants.
+// robots.txt already asks crawlers to skip them; this keeps them out of the
+// index even when another site links to one.
+const hidden =
+  noindex ||
+  /^\/(admin|dashboard|login|join|launch)(\/|$)/.test(Astro.url.pathname);
+const structured = jsonLd([club, website, ...schema]);
 ---
 
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en-IN" class="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -61,6 +78,17 @@ const tracked =
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {
+      hidden ? (
+        <meta name="robots" content="noindex, follow" />
+      ) : (
+        <meta
+          name="robots"
+          content="index, follow, max-image-preview:large, max-snippet:-1"
+        />
+      )
+    }
+    <script type="application/ld+json" is:inline set:html={structured} />
 
     <meta property="og:site_name" content="Shuttlers United" />
     <meta property="og:locale" content="en_IN" />

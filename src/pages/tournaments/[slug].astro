@@ -26,6 +26,7 @@ import {
   winnerOf,
 } from "../../lib/tournament";
 import type { PrizeSlot } from "../../lib/types";
+import { breadcrumbs, sportsEvent } from "../../lib/seo";
 
 const { slug } = Astro.params;
 const tournament = slug ? await getTournamentBySlug(slug) : null;
@@ -160,19 +161,35 @@ const dateRange = tournamentDates(tournament);
 const subtitle = [dateRange, tournament.venue, tournament.city]
   .filter(Boolean)
   .join(" · ");
+const bannerShare = shareImage("tournaments", tournament.id, tournament.banner);
+
+// Some older tournaments have no write-up; their snippet is built from the
+// facts the page shows instead of the site-wide fallback.
+const description =
+  tournament.description ||
+  `${tournament.name}: badminton ${resultsLabel.toLowerCase()}${
+    tournament.city ? ` from ${tournament.city}, Nagaland` : " in Nagaland"
+  }, ${tournamentDates(tournament)}, with Shuttlers United's entries and finishes.`;
 ---
 
 <Layout
   title={tournament.name}
-  description={tournament.description}
-  image={tournament.banner
+  description={description}
+  image={bannerShare
     ? {
-        src: shareImage("tournaments", tournament.id, tournament.banner)!,
+        src: bannerShare,
         alt: tournament.name,
         width: 1200,
         height: 630,
       }
     : undefined}
+  schema={[
+    sportsEvent(tournament, bannerShare),
+    breadcrumbs([
+      { name: "Tournaments", path: "/tournaments" },
+      { name: tournament.name, path: `/tournaments/${tournament.slug}` },
+    ]),
+  ]}
 >
   <div class="shell">
     <a

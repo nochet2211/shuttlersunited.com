@@ -6,12 +6,14 @@ interface Props {
   title: string;
   eyebrow: string;
   updated: string;
+  /** What the page covers, for search results and link previews. */
+  description: string;
 }
 
-const { title, eyebrow, updated } = Astro.props;
+const { title, eyebrow, updated, description } = Astro.props;
 ---
 
-<Layout title={title}>
+<Layout title={title} {description}>
   <div class="shell max-w-[760px]">
     <header class="flex flex-col gap-2 border-b border-hairline-soft pb-8">
       <Eyebrow>{eyebrow}</Eyebrow>

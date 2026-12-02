@@ -22,6 +22,7 @@ import {
 import { memberAvatar, shareImage } from "../../lib/files";
 import { dateRange, fixtureTiming } from "../../lib/news";
 import { shortDate } from "../../lib/format";
+import { breadcrumbs, newsArticle } from "../../lib/seo";
 
 const { slug } = Astro.params;
 const post = slug ? await getPostBySlug(slug) : null;
@@ -40,20 +41,26 @@ const photos = attachments.filter((file) => file.isImage);
 const downloads = attachments.filter((file) => !file.isImage);
 const author = post.expand?.author;
 const fixture = post.expand?.tournament;
+const shareCover = shareImage("posts", post.id, post.cover);
 ---
 
 <Layout
   title={post.title}
   description={post.summary}
-  image={post.cover
+  image={shareCover
     ? {
-        src: shareImage("posts", post.id, post.cover)!,
+        src: shareCover,
         alt: post.title,
         width: 1200,
         height: 630,
       }
     : undefined}
   article={{ published: post.published_at, modified: post.updated }}
+  schema={[
+    newsArticle(post, shareCover),
+    // The newsroom is the home page, so a story sits directly under Home.
+    breadcrumbs([{ name: post.title, path: `/news/${post.slug}` }]),
+  ]}
 >
   <article class="shell flex flex-col gap-8">
     {/* --------------------------------------------------------- headline */}
