@@ -28,6 +28,7 @@ export const EVENT_ORDER: MatchEvent[] = [
   '85+',
   '95+',
   '105+',
+  '115+',
 ];
 
 export const EVENT_NAMES: Record<MatchEvent, string> = {
@@ -43,6 +44,7 @@ export const EVENT_NAMES: Record<MatchEvent, string> = {
   '85+': '85+ doubles',
   '95+': '95+ doubles',
   '105+': '105+ doubles',
+  '115+': '115+ doubles',
 };
 
 /** Earliest round first. Bracket columns are laid out in this order. */

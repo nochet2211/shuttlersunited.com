@@ -83,7 +83,7 @@ const played =
               >
                 {side.name}
               </a>
-            ) : (
+            ) : side.name ? (
               <span
                 class:list={[
                   "text-[14px] leading-5 [overflow-wrap:anywhere]",
@@ -96,6 +96,10 @@ const played =
               >
                 {side.name}
               </span>
+            ) : (
+              // A later-round slot published with the draw, waiting on the
+              // match that feeds it.
+              <span class="text-[14px] leading-5 text-faint">TBD</span>
             )}
             {side.club && (
               <span class="text-[12px] leading-4 text-faint">{side.club}</span>

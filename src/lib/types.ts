@@ -126,7 +126,7 @@ export interface PrizeSlot {
 }
 
 // MD40 / MD45 / MD60 are veterans' men's doubles (each player 40 / 45 / 60
-// or over). The 75+…105+
+// or over). The 75+…115+
 // categories are combined-age doubles (the pair's ages add up to at least the
 // number), as played at the district interclub.
 export type MatchEvent =
@@ -141,7 +141,8 @@ export type MatchEvent =
   | '75+'
   | '85+'
   | '95+'
-  | '105+';
+  | '105+'
+  | '115+';
 
 export type TournamentResult =
   | 'winner'
