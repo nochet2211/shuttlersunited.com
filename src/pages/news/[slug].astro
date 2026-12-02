@@ -100,13 +100,15 @@ const fixture = post.expand?.tournament;
     </header>
 
     {
+      /* As wide as the body grid below it (680 + gap-10 + 300), so the cover's
+         right edge lines up with the rail rather than running past it. */
       cover && (
         <img
           src={cover}
           alt=""
           width="1600"
           height="800"
-          class="aspect-[2/1] w-full rounded-xl border border-hairline-soft object-cover"
+          class="aspect-[2/1] w-full max-w-[1020px] rounded-xl border border-hairline-soft object-cover"
         />
       )
     }
