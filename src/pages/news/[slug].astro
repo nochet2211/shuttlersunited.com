@@ -57,7 +57,11 @@ const fixture = post.expand?.tournament;
 >
   <article class="shell flex flex-col gap-8">
     {/* --------------------------------------------------------- headline */}
-    <header class="flex max-w-3xl flex-col gap-4">
+    {
+      /* As wide as the body column: the rail (320) and its gap (40) are kept
+        clear, so the headline, summary and story text all end on one line. */
+    }
+    <header class="flex flex-col gap-4 lg:mr-[360px]">
       <div class="flex flex-wrap items-center gap-2">
         <a href={`/?category=${post.category}`}>
           <Badge>{categoryLabel(post.category)}</Badge>
@@ -73,7 +77,7 @@ const fixture = post.expand?.tournament;
         </span>
       </div>
 
-      <h1 class="display-lg text-ink">{post.title}</h1>
+      <h1 class="display-lg text-pretty text-ink">{post.title}</h1>
 
       <p class="subtitle-lg text-body">{post.summary}</p>
 
