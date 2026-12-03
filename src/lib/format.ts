@@ -18,6 +18,18 @@ export function shortDate(value: string | Date): string {
   });
 }
 
+/** "Thu 3 Dec, 9:30 am" — a match start, read on the clock at the venue. */
+export function matchTime(value: string | Date): string {
+  return new Date(value).toLocaleString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
 export function dayMonth(value: string | Date): string {
   return new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }

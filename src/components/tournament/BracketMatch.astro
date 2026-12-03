@@ -5,7 +5,7 @@
  * correctly in greyscale or for anyone who can't rely on hue.
  */
 import { gamesWon, scoreLine, winnerOf } from "../../lib/tournament";
-import { shortDate } from "../../lib/format";
+import { matchTime } from "../../lib/format";
 import type { Match } from "../../lib/types";
 
 interface Props {
@@ -125,7 +125,7 @@ const played =
     (detail || match.status === "live" || match.scheduled_at) && (
       <div class="flex items-center justify-between gap-2 border-t border-hairline-soft bg-soft px-3 py-2">
         <span class="truncate text-[12px] leading-4 text-faint">
-          {detail || (match.scheduled_at ? shortDate(match.scheduled_at) : "")}
+          {detail || (match.scheduled_at ? matchTime(match.scheduled_at) : "")}
           {match.court ? ` · ${match.court}` : ""}
         </span>
         {match.status === "live" && (
